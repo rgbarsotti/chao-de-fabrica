@@ -447,3 +447,36 @@ test("wsl ocioso: fora do Windows ou sem wsl no comando, não faz nada e sai rá
   assert.equal(existsSync(join(estado, "wsl_ocioso.log")), false);
   rmSync(estado, { recursive: true, force: true });
 });
+
+// ---------- gestão de memória
+function memoria(estado, t, disp = 6710886) {
+  const mi = join(estado, "meminfo");
+  writeFileSync(mi, `MemTotal:       15728640 kB\nMemAvailable:    ${disp} kB\n`);
+  return (e) => {
+    const r = gancho("gestao-memoria", e, estado, { GESTAO_MEMORIA_MEMINFO: mi, GESTAO_MEMORIA_AGORA: String(t()) });
+    return JSON.parse(r.stdout || "{}")?.hookSpecificOutput?.additionalContext || "";
+  };
+}
+const msg = (para) => ({ hook_event_name: "PostToolUse", session_id: "s1", tool_name: "SendMessage", tool_input: { to: para } });
+
+test("memória: liga sozinha na segunda sessão orquestrada e traz a leitura", () => {
+  const est = mkdtempSync(join(tmpdir(), "cf-gm-"));
+  let t = Date.parse("2026-11-28T12:00:00Z");
+  const r = memoria(est, () => t);
+  assert.equal(r(msg("A")), "");
+  const c = r(msg("B"));
+  assert.match(c, /GESTÃO DE MEMÓRIA LIGADA/);
+  assert.match(c, /6\.4 de 15\.0 GB/);
+  assert.match(r(msg("A")), /^\[MEMÓRIA\] livre 6\.4/);
+});
+
+test("memória: 'tenho pressa' desliga por 6 h; marca de sistema não desliga", () => {
+  const est = mkdtempSync(join(tmpdir(), "cf-gm-"));
+  let t = Date.parse("2026-11-28T12:00:00Z");
+  const r = memoria(est, () => t);
+  r(msg("A")); r(msg("B"));
+  assert.equal(r({ hook_event_name: "UserPromptSubmit", session_id: "s1", prompt: "<task-notification>tenho pressa</task-notification>" }), "");
+  assert.notEqual(r(msg("A")), "");
+  assert.match(r({ hook_event_name: "UserPromptSubmit", session_id: "s1", prompt: "tenho pressa" }), /6 h/);
+  assert.equal(r(msg("A")), "");
+});

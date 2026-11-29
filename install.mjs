@@ -95,10 +95,11 @@ function ganchos(raiz) {
       { hooks: [h("parada-dura", 5)] },
     ],
     PostToolUse: [
+      { matcher: "SendMessage", hooks: [h("gestao-memoria", 5)] },
       { hooks: [h("salvar-agenda", 5), h("compact-seguro", 5)] },
       { matcher: "Bash|PowerShell", hooks: [{ ...h("wsl-ocioso", 40), async: true }] },
     ],
-    UserPromptSubmit: [{ hooks: [h("travas-comando", 10)] }, { hooks: [h("salvar-agenda", 5), h("compact-seguro", 5)] }],
+    UserPromptSubmit: [{ hooks: [h("travas-comando", 10)] }, { hooks: [h("gestao-memoria", 5)] }, { hooks: [h("salvar-agenda", 5), h("compact-seguro", 5)] }],
     SessionStart: [{ matcher: "compact", hooks: [h("pos-compact", 15)] }],
     PreCompact: [{ hooks: [h("compact-seguro", 10)] }],
   };

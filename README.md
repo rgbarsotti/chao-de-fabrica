@@ -88,6 +88,7 @@ sem container, conferido duas vezes). Na dúvida, mantém. Em uma semana de uso 
 | `compact-seguro` | antes de compactar | adia sem diário em dia; anti-loop |
 | `pos-compact` | depois de compactar | reinjeta o diário |
 | `wsl-ocioso` | depois de shell (Windows) | desliga a VM ociosa do WSL |
+| `gestao-memoria` | depois de mensagem a outra sessão | detecta a sessão que orquestra e injeta a memória livre e a regra da vez |
 
 ## As regras, em uma página
 
@@ -110,6 +111,8 @@ As regras completas estão em [`payload/rules/`](payload/rules/), um arquivo por
 - Brief comum + brief por executor; contratos de interface fixados pelo orquestrador; integração num
   ramo único; migração renumerada no merge; triagem de revisão automática de segurança.
 - Várias sessões: uma orquestradora, cada sessão um lote, número de deploy vem dela.
+- Advisor final em Opus, repasse só sobre o diff desde o último parecer, e o parecer ensina como fazer melhor.
+- Gestão pela memória livre: a sessão que orquestra (detectada sozinha) dá a vez; pesado só com "sua vez" e 1,5 GB de folga depois do pico.
 
 **Roster** (`fabrica-20`): 13 papéis com modelo cativo, sem override; executor com 1 ou 2 itens;
 esforço máximo só onde encurta o caminho.
@@ -150,6 +153,9 @@ soltar trava semana
 armar trava 5h
 armar trava semana
 armar travas
+parar gestão de memória
+voltar gestão de memória
+tenho pressa                     (desliga a gestão de memória por 6 h)
 ```
 
 ## Ajustar

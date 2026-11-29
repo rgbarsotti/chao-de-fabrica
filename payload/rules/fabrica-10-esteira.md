@@ -67,6 +67,16 @@ executor. Portão nunca lança executor e executor nunca lança portão.
 ambiente descartável: o agente faz o papel do cliente e lê o backend enquanto testa. Instância de
 teste é destruída ao fim, com prova.
 
+## Advisor final: só o que mudou
+
+- **Opus por padrão.** O modelo mais caro só quando o lote é muito complexo (desenho novo de setor
+  vermelho, lógica de dinheiro ou segurança em que o Opus já errou); o orquestrador decide e anota o
+  motivo numa linha do diário.
+- **Repasse incremental.** O advisor recebe o `git diff <commit do último parecer>..HEAD` e o parecer
+  anterior; confere só o que mudou e se os itens apontados foram corrigidos. Nunca relê o lote inteiro.
+- **O parecer ensina.** Além do veredito, entrega como fazer melhor o código daquele setor: o trecho,
+  o padrão, o teste.
+
 ## Uso comedido do modelo mais caro
 
 - Fable só em dois lugares: desenho de setor vermelho e portão final de lote vermelho, uma passada
@@ -146,3 +156,21 @@ fazem sentido. Função de um modo só sobe ligada.
   pedido; o próximo lote vai para sessão limpa.
 - **O número de deploy sai da orquestradora,** depois que o portão do lote aprovar.
 - **Cite a sessão pelo título da janela** que o dono vê, nunca por código interno.
+
+## Gestão de trabalho pela memória livre
+
+Várias sessões no mesmo computador disputam a memória; quando ela acaba, sessões caem no meio do
+trabalho. A sessão que orquestra as outras dá a vez de memória.
+
+- **Detectada sozinha.** A sessão que manda mensagem a duas ou mais sessões diferentes em 3 h passa
+  a orquestrar. O gancho `gestao-memoria` injeta esta regra e, a cada mensagem enviada, a leitura da
+  memória livre. Ninguém liga à mão.
+- **Leve corre sem pedir:** escrever código, teste pequeno, leitura.
+- **Pesado só com "sua vez":** suíte completa, compilação, máquina virtual, carregar modelo, cópia
+  grande. A sessão informa o pico de memória e a duração; a orquestradora libera só se a memória livre
+  menos o pico ficar acima de 1,5 GB. Dois pesados juntos só se a soma dos picos couber; senão fila, e
+  a orquestradora avisa a próxima quando a anterior acabar. Vez parcial (libera o leve, segura o
+  pesado) vale.
+- **Ler antes de cada vez** (`free -m`, coluna available) e registrar no diário quem está com a vez.
+- **Desligar é do dono, na primeira linha da mensagem:** "parar gestão de memória" (até "voltar gestão
+  de memória") ou "tenho pressa" (6 h). Texto com marca de sistema nunca desliga.

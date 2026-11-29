@@ -61,3 +61,6 @@ metade da cota semanal; a volta ao roster padrão, com a esteira enxuta, devolve
 - Nenhum agente novo acima de 60% da janela de 5 h.
 - Agentes de desenho antes dos de execução: o que já está no disco não se perde.
 - Agente interrompido é retomado por `SendMessage`, com o contexto intacto, nunca relançado do zero.
+- Com várias sessões no mesmo computador, a orquestradora também dá a vez de memória: leve corre em
+  paralelo, pesado só com "sua vez" (regra em `fabrica-10-esteira.md`, "Gestão de trabalho pela
+  memória livre"). Executor e sessão dependente pedem a vez antes do pesado e avisam quando acabam.
