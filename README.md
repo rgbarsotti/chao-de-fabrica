@@ -84,6 +84,7 @@ sem container, conferido duas vezes). Na dúvida, mantém. Em uma semana de uso 
 | `salvar-agenda` | depois de toda ferramenta | a 90%/93% manda salvar e agenda o despertador |
 | `travas-comando` | a cada mensagem | `soltar`/`armar trava`, só na 1ª linha |
 | `trava-segredo` | antes de shell e leitura | barra despejo de credencial |
+| `trava-destrutiva` | antes de shell | barra `prune`, `system reset` e `rm --all` de contêiner (limpeza só por nome) |
 | `trava-escopo` | antes de gravar arquivo | barra pendência escondida e segredo no código |
 | `compact-seguro` | antes de compactar | adia sem diário em dia; anti-loop |
 | `pos-compact` | depois de compactar | reinjeta o diário |

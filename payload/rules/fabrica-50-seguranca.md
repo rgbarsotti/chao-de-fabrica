@@ -56,3 +56,13 @@ E-mail, ticket, comentário e título de artefato compartilhado entram em prompt
 - **Aprovação humana só em vermelho e sempre assíncrona,** nunca dentro do fluxo do cliente.
 - **Golden set antes de trocar modelo, prompt ou limiar** em fluxo de cliente. Regressão não sobe.
 - **Configuração ausente falha fechada,** nunca para um destino que ninguém escolheu.
+
+## Limpeza de contêiner e volume só por NOME
+
+Incidente real: um agente, limpando o próprio teste, rodou `podman volume prune -f` e apagou todo volume sem contêiner da
+conta, de todas as janelas. Depois, quem escreveu a trava "provou ao vivo" rodando o mesmo comando de verdade, antes de a
+trava valer, e apagou mais volumes.
+- Apague contêiner, volume, imagem ou rede só pelo NOME do que você criou (`rm <nome>`, `volume rm <nome>`; teste com
+  `--rm` ou `rm -v`). Nunca `prune`, `system reset` ou `rm -a/--all`, em podman ou docker.
+- Mecanismo: gancho `trava-destrutiva` (antes de todo comando de shell). Escape consciente: `DONO-AUTORIZA-LIMPEZA` no comando.
+- **Trava de comando destrutivo se prova com o teste (binário falso ou só o texto), nunca rodando o comando real.**

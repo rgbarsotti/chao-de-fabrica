@@ -368,6 +368,21 @@ test("barra: sem número de consumo não mente zero", () => {
   rmSync(e, { recursive: true });
 });
 
+// ---- trava de limpeza em massa (binário nenhum é chamado: o gancho só lê o texto) ----
+
+test("limpeza: barra prune, system reset e rm --all; deixa passar a limpeza por nome", () => {
+  const e = tmp();
+  for (const command of ["podman volume prune -f", "docker system prune -a", "podman container prune", "sudo docker image prune -af",
+    "cd /x && podman --log-level debug volume prune", "podman system reset -f", "podman rm -a -f", "docker volume rm --all"]) {
+    assert.equal(gancho("trava-destrutiva", { tool_name: "Bash", tool_input: { command } }, e).status, 2, command);
+  }
+  for (const command of ["podman volume rm pg-dados", "podman rm -f pg-cp", "podman ps -a", "podman run --rm img echo prune",
+    "docker compose ps", "git prune", "podman volume prune -f # DONO-AUTORIZA-LIMPEZA"]) {
+    assert.equal(gancho("trava-destrutiva", { tool_name: "Bash", tool_input: { command } }, e).status, 0, command);
+  }
+  rmSync(e, { recursive: true });
+});
+
 // ---- travas de segredo e de escopo ----
 
 test("segredo: bloqueia despejo de ambiente e leitura de credencial", () => {

@@ -92,6 +92,7 @@ function ganchos(raiz) {
     PreToolUse: [
       { matcher: "Write|Edit|MultiEdit", hooks: [h("trava-escopo", 5)] },
       { matcher: "Bash|PowerShell|Read|NotebookEdit", hooks: [h("trava-segredo", 5)] },
+      { matcher: "Bash|PowerShell", hooks: [h("trava-destrutiva", 5)] },
       { hooks: [h("parada-dura", 5)] },
     ],
     PostToolUse: [
@@ -259,7 +260,7 @@ function verificar(c) {
     });
     const saida = execFileSync(process.execPath, [join(c.raizInstalada, "statusline.mjs")], { input: amostra, env, encoding: "utf8" });
     if (!/ctx/.test(saida) || !/falta/.test(saida)) falhar("a barra não produziu a linha esperada");
-    for (const nome of ["parada-dura", "salvar-agenda", "compact-seguro", "travas-comando", "pos-compact", "trava-segredo", "trava-escopo", "wsl-ocioso"]) {
+    for (const nome of ["parada-dura", "salvar-agenda", "compact-seguro", "travas-comando", "pos-compact", "trava-segredo", "trava-destrutiva", "trava-escopo", "wsl-ocioso"]) {
       execFileSync(process.execPath, [join(c.raizInstalada, "hooks", `${nome}.mjs`)], { input: "{}", env, encoding: "utf8" });
     }
     console.log(`OK: ${m.arquivos.length} arquivos, ${nossos.length} ganchos e barra de status funcionando.`);
