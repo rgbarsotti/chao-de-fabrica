@@ -11,7 +11,7 @@
 //  - UserPromptSubmit: SÓ a primeira linha da mensagem do humano. "parar gestão de memória" desliga até
 //    "voltar gestão de memória"; "tenho pressa" desliga por 6 h. Texto com marca de sistema nunca desliga.
 // Sem dependência de outro módulo; qualquer erro = sai calado com {} (não bloqueia nada: este gancho só informa).
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { homedir, freemem, totalmem } from "node:os";
 
@@ -68,6 +68,24 @@ export const REGRA = (m) =>
   `Desligar: o humano escreve "parar gestão de memória" ou "tenho pressa" (6 h).`;
 export const LINHA = (m) => `[MEMÓRIA] livre ${m.livreGB.toFixed(1)} de ${m.totalGB.toFixed(1)} GB (gestão por memória ligada; pesado só com "sua vez" e piso de ${PISO_GB} GB depois do pico).`;
 
+// Resposta a uma mensagem vai para o endereco "uds:<socket>", nao para o nome: traduz pelo registro de sessoes
+// do Claude Code (~/.claude/sessions/<pid>.json: so as chaves messagingSocketPath e name sao lidas).
+export function nomeDaJanela(para) {
+  const m = para.match(/^uds:(.+)$/);
+  if (!m) return para.replace(/\s*\[[^\]]*\]$/, "");
+  const pasta = process.env.GESTAO_MEMORIA_SESSOES || join(homedir(), ".claude", "sessions");
+  try {
+    for (const f of readdirSync(pasta)) {
+      if (!f.endsWith(".json")) continue;
+      try {
+        const o = JSON.parse(readFileSync(join(pasta, f), "utf8"));
+        if (o.messagingSocketPath === m[1] && o.name) return String(o.name);
+      } catch {}
+    }
+  } catch {}
+  return para;
+}
+
 export function aoEnviar(e) {
   const sessao = e.session_id;
   const para = String(e.tool_input?.to || "").trim();
@@ -75,7 +93,7 @@ export function aoEnviar(e) {
   const t = agora();
   const st = carregar(sessao);
   st.destinos = st.destinos || {};
-  st.destinos[para.replace(/\s*\[[^\]]*\]$/, "")] = t;
+  st.destinos[process.env.GESTAO_MEMORIA_MUTACAO === "sem-uds" ? para : nomeDaJanela(para)] = t;
   let saida = {};
   if (orquestrando(st, t) && !desligada(st, t)) {
     const m = lerMemoria();
