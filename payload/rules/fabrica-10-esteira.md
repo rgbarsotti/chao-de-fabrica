@@ -118,8 +118,10 @@ fazem sentido. Função de um modo só sobe ligada.
 
 ## Mecanismos que dão certo
 
-- **Perguntas ao dono agrupadas, cada uma com o padrão declarado.** Sem resposta, vale o padrão,
-  registrado.
+- **Perguntas ao dono agrupadas, cada uma com o padrão declarado.** O padrão só vale num arquivo em que
+  o dono respondeu e salvou alguma coisa (prova de que abriu e leu). Arquivo sem resposta dele = ele não
+  leu: nenhum padrão vira código, contrato ou decisão (dinheiro, sobretudo); a pergunta vai pela conversa.
+  Escolha da fábrica dentro do que o dono disse fica; fora do que ele disse, volta ao estado anterior.
 - **Pesquisador para fato externo** (versão, preço, cota, CVE): fonte, data e confiança antes de
   decidir. Nunca "acho que".
 - **Despertador único** para toda espera, em vez de ficar consultando.

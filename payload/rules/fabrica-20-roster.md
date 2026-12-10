@@ -49,6 +49,8 @@ metade da cota semanal; a volta ao roster padrão, com a esteira enxuta, devolve
 - **Suíte da ÁREA.** A suíte completa roda uma vez, pelo orquestrador. Nove executores rodando a
   suíte inteira ao mesmo tempo viram gargalo de máquina; o defeito é do brief, não do paralelismo.
 - **Brief carrega as decisões do dono e os documentos do setor.**
+- **Brief nunca carrega padrão que o dono não leu.** Só vale padrão de arquivo em que o dono respondeu e
+  salvou algo. Executor ou portão que achar escolha da fábrica fora do que o dono disse devolve, não constrói.
 - **Validade de cerca de 2 ciclos de portão.** Depois disso, salva o estado e lança executor novo a
   partir do diário.
 - Toda mutação começa gravando "mutação X em curso" no diário e termina com `git status` limpo.
