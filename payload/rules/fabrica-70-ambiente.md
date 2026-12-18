@@ -12,6 +12,20 @@
 - **Antes de culpar o ambiente por um gargalo,** confira se o brief não pede ao executor trabalho que
   o método atribui a outro papel.
 
+## Linux nativo: a mesma regra, sem a máquina virtual
+
+Quando a sessão roda direto no Linux, não há WSL: o comando roda no próprio terminal, e o gancho
+`wsl-ocioso` não faz nada. O resto vale igual:
+
+- **Suíte de área no computador, em ambiente isolado do projeto** (venv ou contêiner com a MESMA versão da
+  linguagem que o CI usa). **Suíte completa antes do portão** num clone limpo do commit, pelo orquestrador.
+- **Contêiner das suítes sem privilégio de administrador** (por exemplo podman sem root): nada de `sudo`,
+  nada de grupo docker só para testar. O motor do produto e o das suítes não precisam ser o mesmo.
+- **Peso fora da pasta dos projetos:** worktrees de executor, clones de suíte completa, venvs e imagens
+  ficam fora da partição ou do cofre onde o código mora (disco local, não pasta sincronizada).
+- **Suíte completa uma por vez:** serviço de teste com nome fixo e porta fixa não convive com outro igual;
+  a vez da suíte é exclusiva, não só uma questão de memória.
+
 ## WSL ocioso se desliga sozinho (gancho `wsl-ocioso`)
 
 A VM do WSL sobe a cada `wsl.exe` e continua segurando 1 GB ou mais de RAM depois que o comando acaba.

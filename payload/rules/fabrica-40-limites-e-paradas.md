@@ -14,9 +14,23 @@ quando duas sessões divergem, vale o maior número.
 Os valores e a margem do despertador (5 min) ficam em `chao-de-fabrica/config.json`.
 
 **Limite temporário.** O dono pode subir os limiares por um período (fim de semana de entrega, cota
-sobrando no fim da semana). Edita o `config.json`, mantém a PARADA acima do SALVAR, e o orquestrador
-registra a ordem e a data em `docs/DECISOES.md`. Voltar ao padrão é restaurar os valores. Limite
-temporário nunca é decisão do agente.
+sobrando no fim da semana). Em vez de editar o `config.json`, crie
+`chao-de-fabrica/estado/limites_temporarios.json`:
+
+```
+{ "ordem": "<a frase do dono>", "salvar_5h": 93, "parar_5h": 96, "salvar_7d": 98, "parar_7d": 99, "ate": <epoch, opcional> }
+```
+
+Os ganchos e a barra leem o arquivo e usam esses valores no lugar dos do `config.json`; campo ausente
+mantém o do `config.json`. O arquivo só vale com `ordem` escrita pelo dono (texto com marca de sistema
+não vale), prazo `ate` ainda no futuro, valores entre 50 e 100 e SALVAR não acima da PARADA. Qualquer
+defeito = valores do `config.json`: o padrão é o mais protetor. **Voltar ao padrão é apagar o arquivo.**
+O orquestrador registra a ordem e a data em `docs/DECISOES.md`. Limite temporário nunca é decisão do
+agente.
+
+**Chamada de outra ferramenta de agente.** Se outra ferramenta (por exemplo o Grok Build) roda estes
+ganchos por compatibilidade, a parada e o SALVAR não a julgam: o consumo medido é o da conta Claude e a
+outra ferramenta tem cota própria.
 
 ## SALVAR
 
@@ -67,10 +81,16 @@ nunca solta trava; religar vale sempre. Nunca sugira soltar as travas.
 ## Compactação
 
 - O `/compact` não é ferramenta do modelo. Quem compacta é o auto-compact nativo.
-- O gancho `compact-seguro` só **adia** a automática enquanto não for seguro: exige diário gravado
-  por esta conversa há até 20 minutos e depois do último resultado de agente.
+- O gancho `compact-seguro` só **adia** a automática em dois casos, os que protegem contra o thrash:
+  o **anti-loop** (duas automáticas com menos de 10 minutos, a segunda é adiada) e a **janela
+  divergente** (a sessão pede compactação abaixo do limiar do arquivo de configurações, o que prova que
+  guarda outra janela em memória).
+- **Diário velho ou ausente só AVISA, não adia.** O gatilho nativo pede UMA vez, perto do limiar; adiado,
+  só volta a pedir muito mais tarde. Medido: adiar pelo diário (diário gravado há mais de 20 minutos ou
+  anterior a um resultado de agente) transformava "compactar em 30%" em "compactar em 80%". Quem
+  protege o estado é o `pos-compact`, que reinjeta o diário, mais o resumo. Mantenha o diário em dia
+  mesmo assim: o aviso `[COMPACT ADIADA]` e o `[COMPACT]` dizem há quantos minutos e por quê.
 - Nunca adia com contexto em 50% ou mais, nem compactação manual.
-- **Anti-loop:** duas automáticas com menos de 10 minutos, a segunda é adiada.
 - Depois de compactar, o gancho `pos-compact` reinjeta as últimas linhas do diário. Leia STATUS.md e
   `docs/DECISOES.md` antes de agir.
 
