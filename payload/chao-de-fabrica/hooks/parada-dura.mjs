@@ -3,6 +3,8 @@
 // exceto gravar o estado e agendar a volta. Este guarda não importa nenhum outro módulo: se outro
 // arquivo quebrar, ele continua de pé. Nunca falha em silêncio, e leitura velha perto do limite é
 // tratada como perigo. O consumo é da conta: entre sessões divergentes vale o maior número.
+// Limites temporários (arquivo limites_temporarios.json, ordem do usuário, com prazo) mudam os quatro
+// limiares sem mexer no config.json; defeito, prazo vencido ou valor incoerente = valores do config.json.
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
@@ -10,11 +12,34 @@ import { homedir } from "node:os";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const DIR = process.env.FABRICA_ESTADO || join(homedir(), ".claude", "chao-de-fabrica", "estado");
-const CFG = (() => {
+const CFG_BASE = (() => {
   const d = { salvar5h: 90, salvar7d: 93, parar5h: 96, parar7d: 96, margemMin: 5 };
   const p = process.env.FABRICA_CONFIG || join(AQUI, "..", "config.json");
   try { return { ...d, ...JSON.parse(readFileSync(p, "utf8")) }; } catch { return d; }
 })();
+const LIMITES_TEMP = join(DIR, "limites_temporarios.json");
+const MARCA_DE_SISTEMA =
+  /<task-notification>|<system-reminder>|<local-command|<command-name>|tool-use-id|hookSpecificOutput/i;
+
+/** Limites temporários: `{ ordem, salvar_5h, salvar_7d, parar_5h, parar_7d, ate? }`. Qualquer defeito
+ *  (ausente, vencido, ordem vazia ou com texto de sistema, valor fora de 50..100, SALVAR acima de PARAR)
+ *  devolve os valores do config.json: o padrão é o mais protetor. Voltar ao padrão = apagar o arquivo.
+ *  A barra (statusline.mjs) tem a cópia declarada desta leitura; mudou aqui, muda lá. */
+function aplicarLimitesTemporarios(base, caminho, agora = Math.floor(Date.now() / 1000)) {
+  let j;
+  try { j = JSON.parse(readFileSync(caminho, "utf8")); } catch { return { ...base, temporario: false }; }
+  if (!j || typeof j !== "object" || typeof j.ordem !== "string" || !j.ordem.trim() || MARCA_DE_SISTEMA.test(j.ordem)) return { ...base, temporario: false };
+  if (j.ate != null) {
+    const a = Number(j.ate) > 1e12 ? Math.floor(Number(j.ate) / 1000) : Math.floor(Number(j.ate));
+    if (!Number.isFinite(a) || a <= agora) return { ...base, temporario: false };
+  }
+  const v = (k, d) => (j[k] == null ? d : j[k]);
+  const r = { salvar5h: v("salvar_5h", base.salvar5h), salvar7d: v("salvar_7d", base.salvar7d), parar5h: v("parar_5h", base.parar5h), parar7d: v("parar_7d", base.parar7d) };
+  const ok = (x) => typeof x === "number" && Number.isFinite(x) && x >= 50 && x <= 100;
+  if (!Object.values(r).every(ok) || r.salvar5h > r.parar5h || r.salvar7d > r.parar7d) return { ...base, temporario: false };
+  return { ...base, ...r, temporario: true };
+}
+const CFG = aplicarLimitesTemporarios(CFG_BASE, LIMITES_TEMP);
 const ESTADO = join(DIR, "estado.json");
 const STOPS_OFF = join(DIR, "stops_desligados.json");
 
@@ -161,9 +186,20 @@ function avaliar(agora, off = new Set()) {
   return soltasMsg ? { parar: false, anomalia: soltasMsg } : { parar: false };
 }
 
+/** A chamada vem do Grok Build? Sinais medidos: ele exporta GROK_AGENT aos processos filhos e o transcrito
+ *  dele vive em ~/.grok/. CLAUDECODE NÃO serve: ele também o define. */
+function ehOutraFerramenta(entrada, env = process.env) {
+  if (env.GROK_AGENT) return true;
+  return /[\\/]\.grok[\\/]/.test(String((entrada && entrada.transcript_path) || ""));
+}
+
 function main() {
   let entrada = {};
   try { entrada = JSON.parse(readFileSync(0, "utf8") || "{}"); } catch { /* segue com {} */ }
+
+  // Outra ferramenta de agente (Grok Build) roda estes ganchos por compatibilidade. O consumo medido aqui é
+  // o da conta Claude; a outra ferramenta tem cota própria. Chamada dela passa sem julgamento.
+  if (ehOutraFerramenta(entrada)) return;
 
   const agora = Math.floor(Date.now() / 1000);
   const v = avaliar(agora, janelasDesligadas(entrada.cwd || process.cwd(), agora));
@@ -185,7 +221,7 @@ const PERMITIDO_AGENDAR = /^(CronCreate|CronList|CronDelete|ToolSearch)$/;
 const SALVAR_5H = CFG.salvar5h, SALVAR_7D = CFG.salvar7d;
 
 export {
-  CFG, coletar, melhor, avaliar, janelasDesligadas, lerJson, seg,
+  CFG, coletar, melhor, avaliar, janelasDesligadas, lerJson, seg, ehOutraFerramenta, aplicarLimitesTemporarios,
   STOP_5H, STOP_7D, SALVAR_5H, SALVAR_7D, VELHO_S, DIR, PERMITIDO_SALVAR, PERMITIDO_AGENDAR,
 };
 

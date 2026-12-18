@@ -126,6 +126,7 @@ async function main() {
   try { entrada = JSON.parse(readFileSync(0, "utf8") || "{}"); } catch { /* segue */ }
   const evento = entrada.hook_event_name === "UserPromptSubmit" ? "UserPromptSubmit" : "PostToolUse";
   const G = await import("./parada-dura.mjs");
+  if (G.ehOutraFerramenta(entrada)) return;   // o SALVAR é da cota do Claude; a outra ferramenta tem a dela
   const agora = Math.floor(Date.now() / 1000);
   const r = decidir({ G, agora, cwd: entrada.cwd || process.cwd(), sessao: entrada.session_id, agente: entrada.agent_id, marca: lerMarca() });
   gravarMarca(r.marca);
