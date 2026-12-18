@@ -311,13 +311,17 @@ test("compact: manual sempre passa; teto sempre passa", () => {
   assert.equal(decidirPreCompact({ ...base(), ctxPct: C.TETO_PCT, rastro: { lido: true } }).bloquear, false);
 });
 
-test("compact: com diário recente passa; sem diário adia", () => {
+test("compact: diário ausente, velho ou anterior a um resultado de agente só AVISA, nunca adia", () => {
   assert.equal(decidirPreCompact(base()).bloquear, false);
-  assert.equal(decidirPreCompact({ ...base(), rastro: { lido: true, ultimoDiario: null } }).bloquear, true);
-});
-
-test("compact: resultado de agente depois do diário adia", () => {
-  assert.equal(decidirPreCompact({ ...base(), rastro: { lido: true, ultimoDiario: 99900, ultimaNotif: 99950 } }).bloquear, true);
+  const sem = decidirPreCompact({ ...base(), rastro: { lido: true, ultimoDiario: null } });
+  assert.equal(sem.bloquear, false);
+  assert.match(sem.motivo, /aviso/);
+  const velho = decidirPreCompact({ ...base(), rastro: { lido: true, ultimoDiario: 100000 - 3600 } });
+  assert.equal(velho.bloquear, false);
+  assert.match(velho.motivo, /aviso/);
+  const depois = decidirPreCompact({ ...base(), rastro: { lido: true, ultimoDiario: 99900, ultimaNotif: 99950 } });
+  assert.equal(depois.bloquear, false);
+  assert.match(depois.motivo, /aviso/);
 });
 
 test("compact: anti-loop adia a segunda em menos de 10 minutos", () => {
