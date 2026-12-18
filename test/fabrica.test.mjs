@@ -443,6 +443,25 @@ test("limpeza: barra prune, system reset e rm --all; deixa passar a limpeza por 
 
 // ---- travas de segredo e de escopo ----
 
+test("sinal: barra kill no pai, no init e em processo que segura a sessão; deixa matar o alvo pelo PID", async () => {
+  const { sinalProibido } = await import(new URL("../payload/chao-de-fabrica/hooks/trava-destrutiva.mjs", import.meta.url));
+  const comm = (p) => ({ 100: "systemd", 200: "Hyprland", 300: "node", 400: "sleep" }[p] || "");
+  for (const c of ["kill $PPID", "kill -9 ${PPID}", "kill -TERM $(ps -o ppid= -p 400)", "kill 1", "kill -9 -1", "kill 100", "sudo kill -9 200",
+    "cd /x && kill 100", "pkill systemd", "killall Hyprland"]) {
+    assert.ok(sinalProibido(c, comm), c);
+  }
+  for (const c of ["kill 400", "kill -9 300", "kill -s TERM 400", "echo kill 1", "git log | grep kill", "pkill sleep", "kill 400 && echo ok"]) {
+    assert.equal(sinalProibido(c, comm), null, c);
+  }
+});
+
+test("sinal: o gancho sai 2 em kill de PID 1 e o escape consciente libera", () => {
+  const e = tmp();
+  assert.equal(gancho("trava-destrutiva", { tool_name: "Bash", tool_input: { command: "kill -9 1" } }, e).status, 2);
+  assert.equal(gancho("trava-destrutiva", { tool_name: "Bash", tool_input: { command: "kill -9 1 # DONO-AUTORIZA-LIMPEZA" } }, e).status, 0);
+  rmSync(e, { recursive: true });
+});
+
 test("segredo: bloqueia despejo de ambiente e leitura de credencial", () => {
   const e = tmp();
   for (const command of ["env", "printenv", "cat .env", "docker inspect x", "echo $AWS_SECRET_ACCESS_KEY"]) {
