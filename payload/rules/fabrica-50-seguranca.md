@@ -65,4 +65,10 @@ trava valer, e apagou mais volumes.
 - Apague contêiner, volume, imagem ou rede só pelo NOME do que você criou (`rm <nome>`, `volume rm <nome>`; teste com
   `--rm` ou `rm -v`). Nunca `prune`, `system reset` ou `rm -a/--all`, em podman ou docker.
 - Mecanismo: gancho `trava-destrutiva` (antes de todo comando de shell). Escape consciente: `DONO-AUTORIZA-LIMPEZA` no comando.
-- **Trava de comando destrutivo se prova com o teste (binário falso ou só o texto), nunca rodando o comando real.**
+- **Sinal só no processo-alvo.** Um agente rodou `kill $PAI`, com PAI = pai de um processo órfão. Órfão é
+  adotado pelo gerenciador de sessão do usuário, então o "pai" era o gerenciador, e a sessão inteira caiu
+  (terminais, agentes, contêineres). Mate o alvo pelo PID dele, nunca o pai. O gancho `trava-destrutiva`
+  recusa `kill`, `pkill` e `killall` em PID 1, `$PPID`, substituição com `ppid`, `kill -1` e processo que
+  segura a sessão (init, gerenciador de sessão, compositor, servidor de display). Limite declarado: o
+  gancho vê o texto do comando, não o valor de uma variável.
+- **Trava de comando destrutivo se prova com o teste (binário falso, PID falso ou só o texto), nunca rodando o comando real.**

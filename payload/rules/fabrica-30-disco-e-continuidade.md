@@ -54,8 +54,18 @@ Em `_processos/_logs/<processo>/<label>.md`:
   pergunta. É novo? O parecer diz qual decisão viola; se nenhuma, escreve "robustez, não política".
 - **Correção de portão guarda a invariante, não o caso.** O teste vermelho sem a correção prova a
   regra, não a instância. Recomendação preventiva é executada no lote ou entra no BACKLOG com dono.
-- **Documento vivo do dono só recebe acréscimo datado** (`>> Claude (DD/MM):` ou seção nova).
-  Afirmação refutada ganha nota datada ao lado. Mudança no corpo só com o "pode" dele.
+- **Documento vivo do dono: a mudança vai NO LUGAR, nunca em emenda no fim.** O texto do documento é
+  sempre o que vale hoje, lido de cima a baixo. Trecho que mudou: no próprio lugar,
+  `[cancelado DD/MM] <texto antigo> > <texto novo>`. Resposta a uma pergunta do dono vai na linha logo
+  abaixo dela (`>> Claude (DD/MM):`). Nunca seção "Emenda datada" no fim, nunca "veja o trecho lá em
+  cima". Pergunta que o dono precisa responder é dita também no chat, com a seção, porque ele não varre
+  o arquivo inteiro. O histórico completo continua no git. Vale para desenho, decisões, plano e estas
+  regras. Mudança de decisão dele só com a palavra dele.
+- **Posse ao trocar de modelo.** Ao aparecer o aviso de troca, o primeiro turno do novo modelo só LÊ:
+  diário do processo em voo, STATUS.md, as regras e o arquivo de instruções do projeto. Relata o estado
+  e espera o "segue". Nesse turno não lança agente, não edita documento vivo e não commita na principal.
+  Edição em lote de configuração por comando de shell também aumenta a chance de a troca atrapalhar:
+  ferramenta de edição, arquivo a arquivo.
 - **Todo achado chega ao dono no mesmo formato:** estado atual, o que pode acarretar, opções com
   custo, recomendação amarrada a uma decisão dele, com data. Achado solto não é entregue.
 - **Vale a decisão mais nova.** Confira a data antes de escrever.

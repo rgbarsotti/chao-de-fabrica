@@ -13,11 +13,29 @@ import { homedir } from "node:os";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const RITMO_DIR = process.env.FABRICA_ESTADO || join(homedir(), ".claude", "chao-de-fabrica", "estado");
-const CFG = (() => {
+const CFG_BASE = (() => {
   const d = { salvar5h: 90, salvar7d: 93, parar5h: 96, parar7d: 96, margemMin: 5 };
   const p = process.env.FABRICA_CONFIG || join(AQUI, "..", "config.json");
   try { return { ...d, ...JSON.parse(readFileSync(p, "utf8")) }; } catch { return d; }
 })();
+// Limites temporários: CÓPIA DECLARADA de aplicarLimitesTemporarios() em hooks/parada-dura.mjs (a autoridade).
+// Mudou lá, muda aqui. Qualquer defeito = valores do config.json.
+function limitesTemp(base) {
+  let j;
+  try { j = JSON.parse(readFileSync(join(RITMO_DIR, "limites_temporarios.json"), "utf8")); } catch { return base; }
+  if (!j || typeof j !== "object" || typeof j.ordem !== "string" || !j.ordem.trim()) return base;
+  if (/<task-notification>|<system-reminder>|<local-command|<command-name>|tool-use-id|hookSpecificOutput/i.test(j.ordem)) return base;
+  if (j.ate != null) {
+    const a = Number(j.ate) > 1e12 ? Math.floor(Number(j.ate) / 1000) : Math.floor(Number(j.ate));
+    if (!Number.isFinite(a) || a <= Math.floor(Date.now() / 1000)) return base;
+  }
+  const v = (k, d) => (j[k] == null ? d : j[k]);
+  const r = { salvar5h: v("salvar_5h", base.salvar5h), salvar7d: v("salvar_7d", base.salvar7d), parar5h: v("parar_5h", base.parar5h), parar7d: v("parar_7d", base.parar7d) };
+  const ok = (x) => typeof x === "number" && Number.isFinite(x) && x >= 50 && x <= 100;
+  if (!Object.values(r).every(ok) || r.salvar5h > r.parar5h || r.salvar7d > r.parar7d) return base;
+  return { ...base, ...r };
+}
+const CFG = limitesTemp(CFG_BASE);
 function gravarEstadoRitmo(d) {
   try {
     mkdirSync(RITMO_DIR, { recursive: true });

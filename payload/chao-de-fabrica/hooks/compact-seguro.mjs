@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // COMPACTAÇÃO SEGURA (ganchos PreCompact, PostToolUse e UserPromptSubmit).
-// Quem compacta é o auto-compact nativo. Este gancho só ADIA enquanto não for seguro: esta conversa
-// precisa ter gravado o diário há até 20 min e depois do último resultado de agente. Nunca adia com
-// ctx em 50% ou mais, nem compactação manual. Anti-loop: duas automáticas com menos de 10 min, a
-// segunda é adiada. Também detecta sessão com janela de compactação diferente da do arquivo de
-// configurações. O desconto do limiar nativo (33 mil tokens) foi medido na versão 2.1.282.
+// Quem compacta é o auto-compact nativo. Este gancho só ADIA nos dois casos que protegem contra o
+// thrash: duas automáticas com menos de 10 min (anti-loop) e sessão com janela de compactação diferente
+// da do arquivo de configurações. Diário ausente ou velho, ou resultado de agente depois do diário, só
+// AVISA: adiar por isso fazia a compactação de 30% virar a de 80%. Nunca adia com ctx em 50% ou mais,
+// nem compactação manual. O desconto do limiar nativo (33 mil tokens) foi medido na versão 2.1.282.
 import { mkdirSync, readFileSync, writeFileSync, renameSync, openSync, readSync, fstatSync, closeSync, existsSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
@@ -159,11 +159,14 @@ export function decidirPreCompact({ trigger, agente, ctxPct, rastro, ultimoCompa
     return { bloquear: true, motivo: `ANTI-LOOP: esta sessão compactou há ${Math.round((agora - ultimoCompact) / 60)} min (mínimo ${C.ANTI_LOOP_S / 60} min entre automáticas). Se isto se repetir, o gatilho está ABAIXO do piso de contexto: é um loop de compactação`, registrar: false };
   }
   if (!rastro?.lido) return { bloquear: false, motivo: "transcript ilegível: não dá para conferir o diário, deixa passar", registrar: true };
-  if (rastro.ultimoDiario == null) return { bloquear: true, motivo: "nenhuma gravação de diário (_processos/_logs, STATUS.md, SESSION_LOG, docs/_progresso) nesta conversa recente", registrar: false };
+  // O gatilho nativo pede UMA vez, perto do limiar; adiado, só volta a pedir muito mais tarde. Adiar pelo diário
+  // transformava "compactar em 30%" em "compactar em 80%". Por isso diário ausente ou velho só AVISA (o pós-compact
+  // reinjeta o diário e o resumo guarda o resto); continuam adiando só o ANTI-LOOP e a JANELA DIVERGENTE.
+  if (rastro.ultimoDiario == null) return { bloquear: false, motivo: "passa (aviso): nenhuma gravação de diário (_processos/_logs, STATUS.md, SESSION_LOG, docs/_progresso) nesta conversa recente", registrar: true };
   const idade = agora - rastro.ultimoDiario;
-  if (idade > C.DIARIO_MAX_S) return { bloquear: true, motivo: `diário desta conversa gravado há ${Math.round(idade / 60)} min (máximo ${C.DIARIO_MAX_S / 60} min)`, registrar: false };
+  if (idade > C.DIARIO_MAX_S) return { bloquear: false, motivo: `passa (aviso): diário gravado há ${Math.round(idade / 60)} min (máximo ${C.DIARIO_MAX_S / 60} min)`, registrar: true };
   if (rastro.ultimaNotif != null && rastro.ultimaNotif > rastro.ultimoDiario) {
-    return { bloquear: true, motivo: "chegou resultado de agente/tarefa DEPOIS da última gravação do diário — o resultado ainda não está no disco", registrar: false };
+    return { bloquear: false, motivo: "passa (aviso): chegou resultado de agente/tarefa depois da última gravação do diário", registrar: true };
   }
   return { bloquear: false, motivo: `seguro: diário gravado há ${Math.round(idade / 60)} min, depois do último resultado`, registrar: true };
 }
@@ -216,7 +219,8 @@ export function decidirAviso({ ctxPct, auto, tamanhoCtx, reg, agora }) {
       r.antesAvisado = true;
     }
     if (r.pendente && r.pendente.ts > (r.pendenteAvisado || 0)) {
-      injetar.push(`[COMPACT ADIADA] ctx ${ctxPct}%: a compactação automática foi ADIADA — ${r.pendente.motivo}. Para liberar: grave AGORA no diário desta sessão o estado em voo (agentes com ID e próximo passo, resultados que chegaram, FEITO / PRÓXIMO / CUIDADO). Ela roda sozinha na próxima chamada. Acima de ${C.TETO_PCT}% ela passa de qualquer jeito.`);
+      const haMin = Math.max(0, Math.round((agora - r.pendente.ts) / 60));
+      injetar.push(`[COMPACT ADIADA] ctx ${ctxPct}%: a compactação automática foi ADIADA há ${haMin} min — ${r.pendente.motivo}. (Se o diário já foi gravado depois disso, ela passa na próxima tentativa.) Para liberar: grave AGORA no diário desta sessão o estado em voo (agentes com ID e próximo passo, resultados que chegaram, FEITO / PRÓXIMO / CUIDADO). Ela roda sozinha na próxima chamada. Acima de ${C.TETO_PCT}% ela passa de qualquer jeito.`);
       r.pendenteAvisado = agora;
     }
   } else {
